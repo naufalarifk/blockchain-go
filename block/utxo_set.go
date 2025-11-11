@@ -28,7 +28,7 @@ func (u UTXOSet) FindSpendableOutputs(pubkeyHash []byte, amount int) (int, map[s
 			outs := DeserializeOutputs(v)
 
 			for outIdx, out := range outs.Outputs {
-				if out.isLockedWithKey(pubkeyHash) && accumulated < amount {
+				if out.IsLockedWithKey(pubkeyHash) && accumulated < amount {
 					accumulated += out.Value
 					unspentOutputs[txID] = append(unspentOutputs[txID], outIdx)
 				}
@@ -110,7 +110,7 @@ func (u UTXOSet) Reindex() {
 		log.Panic(err)
 	}
 
-	UTXO := u.Blockchain.FindUTXO()
+	UTXO := u.FindUTXO()
 
 	err = db.Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket(bucketName)
@@ -121,7 +121,7 @@ func (u UTXOSet) Reindex() {
 				log.Panic(err)
 			}
 
-			err = b.Put(key, outs.Serialize())
+			err = b.Put(key, outs.SerializeOutputs())
 			if err != nil {
 				log.Panic(err)
 			}
@@ -138,7 +138,7 @@ func (u UTXOSet) Update(block *Block) {
 		b := tx.Bucket([]byte(utxoBucket))
 
 		for _, tx := range block.Transactions {
-			if tx.IsCoinbase() == false {
+			if tx.IsCoinBase() == false {
 				for _, vin := range tx.Vin {
 					updatedOuts := TXOutputs{}
 					outsBytes := b.Get(vin.Txid)
@@ -156,7 +156,7 @@ func (u UTXOSet) Update(block *Block) {
 							log.Panic(err)
 						}
 					} else {
-						err := b.Put(vin.Txid, updatedOuts.Serialize())
+						err := b.Put(vin.Txid, updatedOuts.SerializeOutputs())
 						if err != nil {
 							log.Panic(err)
 						}
@@ -168,7 +168,7 @@ func (u UTXOSet) Update(block *Block) {
 			for _, out := range tx.Vout {
 				newOutputs.Outputs = append(newOutputs.Outputs, out)
 			}
-			err := b.Put(tx.ID, newOutputs.Serialize())
+			err := b.Put(tx.ID, newOutputs.SerializeOutputs())
 			if err != nil {
 				log.Panic(err)
 			}

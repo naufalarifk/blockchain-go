@@ -15,7 +15,7 @@ import (
 )
 
 const version = byte(0x00)
-const walletFile = "wallet.dat"
+const walletFile = "wallet_%s.dat"
 const addressChecksumLen = 4
 
 type Wallet struct {
@@ -139,4 +139,17 @@ func (ws *Wallets) CreateWallet() string {
 	ws.Wallets[address] = wallet
 
 	return address
+}
+
+func (ws *Wallets) GetAddresses() []string {
+	var addresses []string
+
+	for address := range ws.Wallets {
+		addresses = append(addresses, address)
+	}
+	return addresses
+}
+
+func (ws Wallets) GetWallet(address string) Wallet {
+	return *ws.Wallets[address]
 }
