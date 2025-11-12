@@ -9,6 +9,7 @@ import (
 	"encoding/gob"
 	"fmt"
 	"log"
+	"math/big"
 	"os"
 
 	"golang.org/x/crypto/ripemd160"
@@ -25,6 +26,57 @@ type Wallet struct {
 
 type Wallets struct {
 	Wallets map[string]*Wallet
+}
+
+func (w *Wallet) GobEncode() ([]byte, error) {
+	var buf bytes.Buffer
+	enc := gob.NewEncoder(&buf)
+
+	if err := enc.Encode(w.PrivateKey.D); err != nil {
+		return nil, err
+	}
+
+	if err := enc.Encode(w.PrivateKey.PublicKey); err != nil {
+		return nil, err
+	}
+
+	if err := enc.Encode(w.PrivateKey.Y); err != nil {
+		return nil, err
+	}
+
+	return buf.Bytes(), nil
+}
+
+func (w *Wallet) GobDecode(b []byte) error {
+	buf := bytes.NewReader(b)
+	dec := gob.NewDecoder(buf)
+	curve := elliptic.P256()
+	var d, x, y big.Int
+
+	if err := dec.Decode(&d); err != nil {
+		return err
+	}
+
+	if err := dec.Decode(&x); err != nil {
+		return err
+	}
+	if err := dec.Decode(&y); err != nil {
+		return err
+	}
+
+	if !curve.IsOnCurve(&x, &y) {
+		return fmt.Errorf("point not on curve")
+	}
+
+	w.PrivateKey = ecdsa.PrivateKey{
+		PublicKey: ecdsa.PublicKey{
+			Curve: curve,
+			X:     &x,
+			Y:     &y,
+		},
+		D: &d,
+	}
+	return nil
 }
 
 func NewWallets(nodeID string) (*Wallets, error) {
@@ -62,7 +114,8 @@ func (ws Wallets) SaveToFile(nodeID string) {
 	var content bytes.Buffer
 	walletFile := fmt.Sprintf(walletFile, nodeID)
 
-	gob.Register(elliptic.P256())
+	//this could be the culprit
+	// gob.Register(elliptic.P256())
 
 	encoder := gob.NewEncoder(&content)
 	err := encoder.Encode(ws)
@@ -71,7 +124,9 @@ func (ws Wallets) SaveToFile(nodeID string) {
 	}
 
 	err = os.WriteFile(walletFile, content.Bytes(), 0064)
-
+	if err != nil {
+		log.Panic(err)
+	}
 }
 
 func NewWallet() *Wallet {
@@ -118,7 +173,7 @@ func ValidateAddress(address string) bool {
 	pubKeyHash = pubKeyHash[1 : len(pubKeyHash)-addressChecksumLen]
 	targetChecksum := checksum(append([]byte{version}, pubKeyHash...))
 
-	return bytes.Compare(actualChecksum, targetChecksum) == 0
+	return bytes.Equal(actualChecksum, targetChecksum)
 }
 
 func (w Wallet) GetAddress() []byte {

@@ -87,7 +87,7 @@ func (bc *Blockchain) MineBlock(transactions []*Transaction) {
 	var lastHash []byte
 
 	for _, tx := range transactions {
-		if bc.VerifyTransaction(tx) != true {
+		if !bc.VerifyTransaction(tx) {
 			log.Panic("Error: Invalid transaction!")
 		}
 	}
@@ -167,7 +167,7 @@ func dbExists() bool {
 }
 
 func NewBlockchain(address string) *Blockchain {
-	if dbExists() == false {
+	if !dbExists() {
 		fmt.Println("No Existing Blockchain found. Create one first!")
 		os.Exit(1)
 	}
@@ -204,4 +204,43 @@ func (bc *Blockchain) SignTransaction(tx *Transaction, privKey ecdsa.PrivateKey)
 	}
 
 	tx.Sign(privKey, prevTxs)
+}
+
+func (bc *Blockchain) FindUTXO() map[string]TXOutputs {
+	UTXO := make(map[string]TXOutputs)
+	spentUTXOs := make(map[string][]int)
+	bci := bc.Iterator()
+
+	for {
+		block := bci.Next()
+
+		for _, tx := range block.Transactions {
+			txID := hex.EncodeToString(tx.ID)
+		Outputs:
+			for outIdx, out := range tx.Vout {
+				if spentUTXOs[txID] != nil {
+					for _, spentOutIdx := range spentUTXOs[txID] {
+						if spentOutIdx == outIdx {
+							continue Outputs
+						}
+					}
+				}
+
+				outs := UTXO[txID]
+				outs.Outputs = append(outs.Outputs, out)
+				UTXO[txID] = outs
+			}
+			if tx.IsCoinBase() == false {
+				for _, in := range tx.Vin {
+					inTxID := hex.EncodeToString(in.Txid)
+					spentUTXOs[inTxID] = append(spentUTXOs[inTxID], in.Vout)
+				}
+			}
+		}
+		if len(block.PrevBlockHash) == 0 {
+			break
+		}
+	}
+
+	return UTXO
 }

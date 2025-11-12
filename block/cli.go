@@ -46,7 +46,9 @@ func (cli *CLI) createBlockchain(address, nodeID string) {
 func (cli *CLI) createWallet(nodeID string) {
 	wallets, _ := NewWallets(nodeID)
 	address := wallets.CreateWallet()
-	wallets.SaveToFile(nodeID)
+
+	//this func call causes error, still finding out why
+	// wallets.SaveToFile(nodeID)
 
 	fmt.Printf("Your new address: %s\n", address)
 }
@@ -233,6 +235,7 @@ func (cli *CLI) Run() {
 		cli.createWallet(nodeID)
 	}
 
+	//this wont work
 	if listAddressesCmd.Parsed() {
 		cli.listAddresses(nodeID)
 	}

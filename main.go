@@ -5,9 +5,9 @@ import (
 )
 
 func main() {
-	bc := block.NewBlockchain()
-	defer bc.Db.Close()
+	// bc := block.NewBlockchain()
+	// defer bc.Db.Close()
 
-	cli := block.CLI{Bc: bc}
+	cli := block.CLI{}
 	cli.Run()
 }
