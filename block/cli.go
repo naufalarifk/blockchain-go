@@ -48,7 +48,7 @@ func (cli *CLI) createWallet(nodeID string) {
 	address := wallets.CreateWallet()
 
 	//this func call causes error, still finding out why
-	// wallets.SaveToFile(nodeID)
+	wallets.SaveToFile(nodeID)
 
 	fmt.Printf("Your new address: %s\n", address)
 }

@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/gob"
+	"encoding/json"
 	"fmt"
 	"log"
 	"math/big"
@@ -111,19 +112,13 @@ func (ws *Wallets) LoadFromFile(nodeID string) error {
 }
 
 func (ws Wallets) SaveToFile(nodeID string) {
-	var content bytes.Buffer
 	walletFile := fmt.Sprintf(walletFile, nodeID)
-
-	//this could be the culprit
-	// gob.Register(elliptic.P256())
-
-	encoder := gob.NewEncoder(&content)
-	err := encoder.Encode(ws)
+	jsonData, err := json.Marshal(ws)
 	if err != nil {
 		log.Panic(err)
 	}
 
-	err = os.WriteFile(walletFile, content.Bytes(), 0064)
+	err = os.WriteFile(walletFile, jsonData, 0544)
 	if err != nil {
 		log.Panic(err)
 	}
