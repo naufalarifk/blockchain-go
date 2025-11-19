@@ -98,17 +98,24 @@ func (ws *Wallets) LoadFromFile(nodeID string) error {
 		log.Panic(err)
 	}
 
-	var wallets Wallets
-	gob.Register(elliptic.P256())
-	decoder := gob.NewDecoder(bytes.NewReader(fileContent))
-	err = decoder.Decode(&wallets)
-	if err != nil {
-		log.Panic(err)
-	}
+	// fmt.Println(fileContent)
+	// err = json.Unmarshal([]byte(walletFile), &Wallet{})
 
-	ws.Wallets = wallets.Wallets
+	// if err != nil {
+	// 	log.Panic(err)
+	// }
 
-	return nil
+	// var wallets Wallets
+	// gob.Register(elliptic.P256())
+	// decoder := gob.NewDecoder(bytes.NewReader(fileContent))
+	// err = decoder.Decode(&wallets)
+	// if err != nil {
+	// 	log.Panic(err)
+	// }
+
+	// ws.Wallets = wallets.Wallets
+	return json.Unmarshal(fileContent, ws)
+
 }
 
 func (ws Wallets) SaveToFile(nodeID string) {
