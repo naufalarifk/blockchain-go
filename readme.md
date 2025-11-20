@@ -12,3 +12,7 @@ start by doing go run . createwallet
   send -from FROM -to TO -amount AMOUNT - Send AMOUNT of coins from FROM address to TO
 
   i need to fix this readme.md later, this needs to be right
+
+  done added and fixed testing on address.go, done setting env.
+
+  btw u can set NODE_ID on .env, anything you like for example 42069

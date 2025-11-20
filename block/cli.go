@@ -9,7 +9,8 @@ import (
 )
 
 type CLI struct {
-	Bc *Blockchain
+	Bc     *Blockchain
+	NodeID string
 }
 
 func (cli *CLI) printUsage() {
@@ -31,11 +32,11 @@ func (cli *CLI) validateArgs() {
 	}
 }
 
-func (cli *CLI) createBlockchain(address, nodeID string) {
+func (cli *CLI) createBlockchain(address string) {
 	if !ValidateAddress(address) {
 		log.Panic("ERROR: Invalid address")
 	}
-	bc := CreateBlockchain(address, nodeID)
+	bc := CreateBlockchain(address, cli.NodeID)
 	defer bc.Db.Close()
 
 	UTXOSet := UTXOSet{bc}
@@ -44,22 +45,21 @@ func (cli *CLI) createBlockchain(address, nodeID string) {
 	fmt.Println("Done!")
 }
 
-func (cli *CLI) createWallet(nodeID string) {
-	wallets, _ := NewWallets(nodeID)
+func (cli *CLI) createWallet() {
+	wallets, _ := NewWallets(cli.NodeID)
 	address := wallets.CreateWallet()
 
-	//this func call causes error, still finding out why
-	wallets.SaveToFile(nodeID)
+	wallets.SaveToFile(cli.NodeID)
 
 	fmt.Printf("Your new address: %s\n", address)
 }
 
-func (cli *CLI) getBalance(address, nodeID string) {
+func (cli *CLI) getBalance(address string) {
 	if !ValidateAddress(address) {
 		log.Panic("ERROR: Invalid address")
 	}
 
-	bc := NewBlockchain(nodeID)
+	bc := NewBlockchain(cli.NodeID)
 	UTXOSet := UTXOSet{bc}
 	defer bc.Db.Close()
 
@@ -75,8 +75,8 @@ func (cli *CLI) getBalance(address, nodeID string) {
 	fmt.Printf("Balance of '%s': %d\n", address, balance)
 }
 
-func (cli *CLI) listAddresses(nodeID string) {
-	wallets, err := NewWallets(nodeID)
+func (cli *CLI) listAddresses() {
+	wallets, err := NewWallets(cli.NodeID)
 	if err != nil {
 		log.Panic(err)
 	}
@@ -87,8 +87,8 @@ func (cli *CLI) listAddresses(nodeID string) {
 	}
 }
 
-func (cli *CLI) printChain(nodeID string) {
-	bc := NewBlockchain(nodeID)
+func (cli *CLI) printChain() {
+	bc := NewBlockchain(cli.NodeID)
 	defer bc.Db.Close()
 
 	bci := bc.Iterator()
@@ -125,19 +125,15 @@ func (cli *CLI) inspectDB(nodeID string) {
 	fmt.Printf("║  Blockchain Inspector - Node %s                        ║\n", nodeID)
 	fmt.Printf("╚══════════════════════════════════════════════════════════╝\n\n")
 
-	// Open blockchain (reuses existing code)
 	bc := NewBlockchain(nodeID)
 	defer bc.Db.Close()
 
-	// 1. Show blockchain summary
-	fmt.Println("📊 BLOCKCHAIN SUMMARY")
 	fmt.Println("─────────────────────────────────────────────────────────")
 
 	bci := bc.Iterator()
 	blockCount := 0
 	txCount := 0
 
-	// Count blocks and transactions
 	for {
 		block := bci.Next()
 		blockCount++
@@ -152,8 +148,7 @@ func (cli *CLI) inspectDB(nodeID string) {
 	fmt.Printf("   Total Transactions: %d\n", txCount)
 	fmt.Printf("   Latest Block Hash: %x\n\n", bc.tip)
 
-	// 2. Show each block
-	fmt.Println("📦 BLOCKS")
+	fmt.Println("BLOCKS")
 	fmt.Println("─────────────────────────────────────────────────────────")
 
 	bci = bc.Iterator()
@@ -169,7 +164,6 @@ func (cli *CLI) inspectDB(nodeID string) {
 		fmt.Printf("   ├─ Nonce: %d\n", block.Nonce)
 		fmt.Printf("   └─ Transactions: %d\n", len(block.Transactions))
 
-		// Show transaction details
 		for i, tx := range block.Transactions {
 			if tx.IsCoinBase() {
 				fmt.Printf("      [%d] Coinbase TX: %x\n", i, tx.ID[:8])
@@ -185,8 +179,7 @@ func (cli *CLI) inspectDB(nodeID string) {
 		}
 	}
 
-	// 3. Show UTXO set
-	fmt.Println("\n💰 UTXO SET")
+	fmt.Println("\n UTXO SET")
 	fmt.Println("─────────────────────────────────────────────────────────")
 
 	UTXOSet := UTXOSet{bc}
@@ -194,8 +187,7 @@ func (cli *CLI) inspectDB(nodeID string) {
 
 	fmt.Printf("   Unspent Transaction Outputs: %d\n\n", utxoCount)
 
-	// 4. Show wallet info if exists
-	wallets, err := NewWallets(nodeID)
+	wallets, err := NewWallets(cli.NodeID)
 	if err == nil && len(wallets.Wallets) > 0 {
 		fmt.Println("👛 WALLETS")
 		fmt.Println("─────────────────────────────────────────────────────────")
@@ -216,10 +208,10 @@ func (cli *CLI) inspectDB(nodeID string) {
 		}
 	}
 
-	fmt.Println("✅ Inspection complete!")
+	fmt.Println("Inspection complete!")
 }
 
-func (cli *CLI) send(from, to string, amount int, nodeID string) {
+func (cli *CLI) send(from, to string, amount int) {
 	if !ValidateAddress(from) {
 		log.Panic("ERROR: Sender address is not valid")
 	}
@@ -227,11 +219,11 @@ func (cli *CLI) send(from, to string, amount int, nodeID string) {
 		log.Panic("ERROR: Recipient address is not valid")
 	}
 
-	bc := NewBlockchain(nodeID)
+	bc := NewBlockchain(cli.NodeID)
 	UTXOSet := UTXOSet{bc}
 	defer bc.Db.Close()
 
-	wallets, err := NewWallets(nodeID)
+	wallets, err := NewWallets(cli.NodeID)
 	if err != nil {
 		log.Panic(err)
 	}
@@ -259,12 +251,6 @@ func min(a, b int) int {
 
 func (cli *CLI) Run() {
 	cli.validateArgs()
-
-	nodeID := os.Getenv("NODE_ID")
-	if nodeID == "" {
-		fmt.Printf("NODE_ID env. var is not set!\n")
-		os.Exit(1)
-	}
 
 	getBalanceCmd := flag.NewFlagSet("getbalance", flag.ExitOnError)
 	createBlockchainCmd := flag.NewFlagSet("createblockchain", flag.ExitOnError)
@@ -332,7 +318,7 @@ func (cli *CLI) Run() {
 			getBalanceCmd.Usage()
 			os.Exit(1)
 		}
-		cli.getBalance(*getBalanceAddress, nodeID)
+		cli.getBalance(*getBalanceAddress)
 	}
 
 	if createBlockchainCmd.Parsed() {
@@ -340,27 +326,27 @@ func (cli *CLI) Run() {
 			createBlockchainCmd.Usage()
 			os.Exit(1)
 		}
-		cli.createBlockchain(*createBlockchainAddress, nodeID)
+		cli.createBlockchain(*createBlockchainAddress)
 	}
 
 	if createWalletCmd.Parsed() {
-		cli.createWallet(nodeID)
+		cli.createWallet()
 	}
 
 	if inspectCmd.Parsed() {
-		cli.inspectDB(nodeID)
+		cli.inspectDB(cli.NodeID)
 	}
 
 	if listAddressesCmd.Parsed() {
-		cli.listAddresses(nodeID)
+		cli.listAddresses()
 	}
 
 	if printChainCmd.Parsed() {
-		cli.printChain(nodeID)
+		cli.printChain()
 	}
 
 	if reindexUTXOCmd.Parsed() {
-		cli.reindexUTXO(nodeID)
+		cli.reindexUTXO(cli.NodeID)
 	}
 
 	if sendCmd.Parsed() {
@@ -369,6 +355,6 @@ func (cli *CLI) Run() {
 			os.Exit(1)
 		}
 
-		cli.send(*sendFrom, *sendTo, *sendAmount, nodeID)
+		cli.send(*sendFrom, *sendTo, *sendAmount)
 	}
 }
