@@ -19,6 +19,11 @@ const version = byte(0x00)
 const walletFile = "wallet_%s.dat"
 const addressChecksumLen = 4
 
+func init() {
+	gob.Register(&Wallet{})
+	gob.Register(&Wallets{})
+}
+
 type Wallet struct {
 	PrivateKey ecdsa.PrivateKey
 	PublicKey  []byte
@@ -36,11 +41,10 @@ func (w *Wallet) GobEncode() ([]byte, error) {
 		return nil, err
 	}
 
-	if err := enc.Encode(w.PrivateKey.PublicKey); err != nil {
+	if err := enc.Encode(w.PrivateKey.PublicKey.X); err != nil {
 		return nil, err
 	}
-
-	if err := enc.Encode(w.PrivateKey.Y); err != nil {
+	if err := enc.Encode(w.PrivateKey.PublicKey.Y); err != nil {
 		return nil, err
 	}
 
@@ -50,13 +54,12 @@ func (w *Wallet) GobEncode() ([]byte, error) {
 func (w *Wallet) GobDecode(b []byte) error {
 	buf := bytes.NewReader(b)
 	dec := gob.NewDecoder(buf)
-	curve := elliptic.P256()
+
 	var d, x, y big.Int
 
 	if err := dec.Decode(&d); err != nil {
 		return err
 	}
-
 	if err := dec.Decode(&x); err != nil {
 		return err
 	}
@@ -64,6 +67,7 @@ func (w *Wallet) GobDecode(b []byte) error {
 		return err
 	}
 
+	curve := elliptic.P256()
 	if !curve.IsOnCurve(&x, &y) {
 		return fmt.Errorf("point not on curve")
 	}
@@ -88,45 +92,38 @@ func NewWallets(nodeID string) (*Wallets, error) {
 }
 
 func (ws *Wallets) LoadFromFile(nodeID string) error {
-	walletFile := fmt.Sprintf(walletFile, nodeID)
-	if _, err := os.Stat(walletFile); os.IsNotExist(err) {
+	file := fmt.Sprintf("wallet_%s.dat", nodeID)
+	if _, err := os.Stat(file); os.IsNotExist(err) {
 		return err
 	}
-	fileContent, err := os.ReadFile(walletFile)
+	data, err := os.ReadFile(file)
 	if err != nil {
-		log.Panic(err)
+		return err
 	}
 
-	var wallets Wallets
-	gob.Register(elliptic.P256())
-	decoder := gob.NewDecoder(bytes.NewReader(fileContent))
-	err = decoder.Decode(&wallets)
-	if err != nil {
-		log.Panic(err)
-	}
+	buf := bytes.NewReader(data)
+	dec := gob.NewDecoder(buf)
 
-	ws.Wallets = wallets.Wallets
-
-	return nil
+	return dec.Decode(ws)
 }
 
-func (ws Wallets) SaveToFile(nodeID string) {
-	var content bytes.Buffer
-	walletFile := fmt.Sprintf(walletFile, nodeID)
+func (ws Wallets) SaveToFile(nodeID string) error {
 
-	//this could be the culprit
-	// gob.Register(elliptic.P256())
+	file := fmt.Sprintf(walletFile, nodeID)
 
-	encoder := gob.NewEncoder(&content)
-	err := encoder.Encode(ws)
+	var buf bytes.Buffer
+	enc := gob.NewEncoder(&buf)
+
+	err := enc.Encode(ws)
 	if err != nil {
-		log.Panic(err)
+		log.Panicln(err)
 	}
 
-	err = os.WriteFile(walletFile, content.Bytes(), 0064)
+	err = os.WriteFile(file, buf.Bytes(), 0600)
 	if err != nil {
-		log.Panic(err)
+		log.Panicln(err)
 	}
+	return err
 }
 
 func NewWallet() *Wallet {

@@ -11,3 +11,5 @@ func main() {
 	cli := block.CLI{}
 	cli.Run()
 }
+
+//TODO ENV

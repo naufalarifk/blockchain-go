@@ -47,6 +47,8 @@ func (cli *CLI) createBlockchain(address, nodeID string) {
 func (cli *CLI) createWallet(nodeID string) {
 	wallets, _ := NewWallets(nodeID)
 	address := wallets.CreateWallet()
+
+	//this func call causes error, still finding out why
 	wallets.SaveToFile(nodeID)
 
 	fmt.Printf("Your new address: %s\n", address)
