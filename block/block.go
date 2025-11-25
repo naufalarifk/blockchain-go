@@ -7,6 +7,10 @@ import (
 	"time"
 )
 
+func init() {
+	gob.Register(&Block{})
+}
+
 type Block struct {
 	Timestamp     int64
 	Transactions  []*Transaction
@@ -39,6 +43,7 @@ func (b *Block) Serialize() []byte {
 
 func DeserializeBlock(d []byte) *Block {
 	var block Block
+	gob.Register(&Block{})
 
 	decoder := gob.NewDecoder(bytes.NewReader(d))
 	err := decoder.Decode(&block)

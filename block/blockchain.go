@@ -1,6 +1,7 @@
 package block
 
 import (
+	"blockchain-go/config"
 	"bytes"
 	"crypto/ecdsa"
 	"encoding/hex"
@@ -129,8 +130,14 @@ func CreateBlockchain(address, nodeID string) *Blockchain {
 	var tip []byte
 	cbtx := NewCoinBaseTX(address, genesisCoinbaseData)
 	genesis := NewGenesisBlock(cbtx)
+	file := fmt.Sprintf(dbFile, nodeID)
 
-	Db, err := bolt.Open(dbFile, 0600, nil)
+	fmt.Println(file)
+
+	Db, err := bolt.Open(file, 0600, nil)
+	if err != nil {
+		log.Panic(err)
+	}
 
 	err = Db.Update(func(tx *bolt.Tx) error {
 
@@ -160,19 +167,23 @@ func CreateBlockchain(address, nodeID string) *Blockchain {
 }
 
 func dbExists() bool {
-	if _, err := os.Stat(dbFile); os.IsNotExist(err) {
+	nodeID := config.GetNodeID()
+	file := fmt.Sprintf(dbFile, nodeID)
+	if _, err := os.Stat(file); os.IsNotExist(err) {
 		return false
 	}
 	return true
 }
 
-func NewBlockchain(address string) *Blockchain {
+func NewBlockchain(nodeID string) *Blockchain {
 	if !dbExists() {
 		fmt.Println("No Existing Blockchain found. Create one first!")
 		os.Exit(1)
 	}
 	var tip []byte
-	db, err := bolt.Open(dbFile, 0600, nil)
+	file := fmt.Sprintf(dbFile, nodeID)
+
+	db, err := bolt.Open(file, 0600, nil)
 	if err != nil {
 		log.Panic(err)
 	}

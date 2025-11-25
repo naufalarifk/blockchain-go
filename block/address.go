@@ -12,6 +12,7 @@ import (
 	"math/big"
 	"os"
 
+	// need to fix this deprecation
 	"golang.org/x/crypto/ripemd160"
 )
 
