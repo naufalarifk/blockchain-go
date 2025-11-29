@@ -129,6 +129,10 @@ func (u UTXOSet) Reindex() {
 
 		return nil
 	})
+
+	if err != nil {
+		log.Panic(err)
+	}
 }
 
 func (u UTXOSet) Update(block *Block) {
@@ -138,7 +142,7 @@ func (u UTXOSet) Update(block *Block) {
 		b := tx.Bucket([]byte(utxoBucket))
 
 		for _, tx := range block.Transactions {
-			if tx.IsCoinBase() == false {
+			if !tx.IsCoinBase() {
 				for _, vin := range tx.Vin {
 					updatedOuts := TXOutputs{}
 					outsBytes := b.Get(vin.Txid)

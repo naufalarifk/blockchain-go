@@ -11,7 +11,8 @@ import (
 	"fmt"
 	"log"
 	"math/big"
-	"os"
+
+	"github.com/btcsuite/btcutil/base58"
 )
 
 const subsidy = 10
@@ -188,7 +189,7 @@ func (tx *Transaction) Verify(prevTXs map[string]Transaction) bool {
 		y.SetBytes(vin.PubKey[(keyLen / 2):])
 
 		rawPubKey := ecdsa.PublicKey{Curve: curve, X: &x, Y: &y}
-		if ecdsa.Verify(&rawPubKey, txCopy.ID, &r, &s) == false {
+		if !ecdsa.Verify(&rawPubKey, txCopy.ID, &r, &s) {
 			return false
 		}
 	}
@@ -219,12 +220,17 @@ func NewUTXOTransaction(wallet *Wallet, from, to string, amount int, utxoSet *UT
 	var outputs []TXOutput
 
 	pubKeyHash := HashPubKey(wallet.PublicKey)
-	acc, validOutputs := UTXOSet.FindSpendableOutputs(*utxoSet, pubKeyHash, amount)
 
-	_, err := NewWallets(os.Getenv("NODE_ID"))
-	if err != nil {
-		log.Panic(err)
-	}
+	version := []byte{0x00}
+	hashed := HashPubKey(wallet.PublicKey)
+	checksum := checksum(hashed)
+	full := append(append(version, hashed...), checksum...)
+	derivedAddress := base58.Encode(full)
+	fmt.Printf("Derived address from wallet: %s\n", derivedAddress)
+
+	acc, validOutputs := utxoSet.FindSpendableOutputs(pubKeyHash, amount)
+	fmt.Println(validOutputs)
+	fmt.Println("acc", acc)
 
 	if acc < amount {
 		log.Panic("ERROR: Not enough funds")

@@ -15,10 +15,10 @@ type BlockchainIterator struct {
 func (bc *Blockchain) Iterator() *BlockchainIterator {
 	bci := &BlockchainIterator{bc.tip, bc.Db}
 
-	fmt.Println(bci)
-	fmt.Println(bci.db)
+	// fmt.Println(bci)
+	// fmt.Println(bci.db)
 	// fmt.Printf("Saved key (from ForEach): %x\n", )
-	fmt.Printf("Current key: %x\n", bci.currentHash)
+	// fmt.Printf("Current key: %x\n", bci.currentHash)
 	// fmt.Println("Equal?", bytes.Equal(keyFromDB, bci.currentHash))
 
 	return bci
@@ -41,7 +41,7 @@ func (i *BlockchainIterator) Next() *Block {
 
 		// encoded block is now appearing, this issue seems to stem from env loading and stuff. first assumption
 		// existing blockchain cannot be read
-		fmt.Println("encoded", encodedBlock)
+		// fmt.Println("encoded", encodedBlock)
 		block = DeserializeBlock(encodedBlock)
 		return nil
 	})

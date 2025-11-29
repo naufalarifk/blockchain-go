@@ -81,6 +81,9 @@ func (w *Wallet) GobDecode(b []byte) error {
 		},
 		D: &d,
 	}
+
+	w.PublicKey = append(w.PrivateKey.PublicKey.X.Bytes(), w.PrivateKey.PublicKey.Y.Bytes()...)
+
 	return nil
 }
 
@@ -187,6 +190,7 @@ func (w Wallet) GetAddress() []byte {
 
 func (ws *Wallets) CreateWallet() string {
 	wallet := NewWallet()
+
 	address := fmt.Sprintf("%s", wallet.GetAddress())
 
 	ws.Wallets[address] = wallet
@@ -203,6 +207,10 @@ func (ws *Wallets) GetAddresses() []string {
 	return addresses
 }
 
-func (ws Wallets) GetWallet(address string) Wallet {
-	return *ws.Wallets[address]
+func (ws Wallets) GetWallet(address string) *Wallet {
+	wallet, ok := ws.Wallets[address]
+	if !ok {
+		log.Panicf("Wallet not found for this address %s", wallet)
+	}
+	return wallet
 }

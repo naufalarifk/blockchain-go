@@ -39,6 +39,9 @@ func (bc *Blockchain) AddBlock(transactions []*Transaction) {
 	err = bc.Db.Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(blocksBucket))
 		err := b.Put(newBlock.Hash, newBlock.Serialize())
+		if err != nil {
+			log.Panic(err)
+		}
 		err = b.Put([]byte("l"), newBlock.Hash)
 		bc.tip = newBlock.Hash
 
@@ -47,6 +50,9 @@ func (bc *Blockchain) AddBlock(transactions []*Transaction) {
 		}
 		return nil
 	})
+	if err != nil {
+		log.Panic(err)
+	}
 }
 
 func NewGenesisBlock(coinbase *Transaction) *Block {
@@ -55,10 +61,9 @@ func NewGenesisBlock(coinbase *Transaction) *Block {
 
 func (bc *Blockchain) FindTransaction(ID []byte) (Transaction, error) {
 	bci := bc.Iterator()
-
+	fmt.Printf("Searching for tx ID: %x\n", ID)
 	for {
 		block := bci.Next()
-
 		for _, tx := range block.Transactions {
 			if bytes.Equal(tx.ID, ID) {
 				return *tx, nil
@@ -68,6 +73,7 @@ func (bc *Blockchain) FindTransaction(ID []byte) (Transaction, error) {
 			break
 		}
 	}
+	fmt.Println(Transaction{})
 	return Transaction{}, errors.New("Transaction not found")
 }
 
@@ -110,14 +116,20 @@ func (bc *Blockchain) MineBlock(transactions []*Transaction) {
 		err := b.Put(newBlock.Hash, newBlock.Serialize())
 		if err != nil {
 			log.Panic(err)
+			return err
 		}
 		err = b.Put([]byte("l"), newBlock.Hash)
 		if err != nil {
 			log.Panic(err)
+			return err
 		}
 		bc.tip = newBlock.Hash
 		return nil
 	})
+	if err != nil {
+		log.Panic(err)
+	}
+
 }
 
 func CreateBlockchain(address, nodeID string) *Blockchain {
@@ -153,8 +165,8 @@ func CreateBlockchain(address, nodeID string) *Blockchain {
 		}
 
 		tip = genesis.Hash
-
-		return nil
+		//of course i forgot to return this, dumbass returned nil instead of the latest block
+		return b.Put([]byte("l"), genesis.Hash)
 	})
 
 	if err != nil {
@@ -241,7 +253,7 @@ func (bc *Blockchain) FindUTXO() map[string]TXOutputs {
 				outs.Outputs = append(outs.Outputs, out)
 				UTXO[txID] = outs
 			}
-			if tx.IsCoinBase() == false {
+			if !tx.IsCoinBase() {
 				for _, in := range tx.Vin {
 					inTxID := hex.EncodeToString(in.Txid)
 					spentUTXOs[inTxID] = append(spentUTXOs[inTxID], in.Vout)

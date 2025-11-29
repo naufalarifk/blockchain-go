@@ -201,7 +201,7 @@ func (cli *CLI) inspectDB() {
 
 	wallets, err := NewWallets(nodeID)
 	if err == nil && len(wallets.Wallets) > 0 {
-		fmt.Println("👛 WALLETS")
+		fmt.Println("WALLETS")
 		fmt.Println("─────────────────────────────────────────────────────────")
 
 		for address := range wallets.Wallets {
@@ -240,9 +240,10 @@ func (cli *CLI) send(from, to string, amount int) {
 	if err != nil {
 		log.Panic(err)
 	}
+
 	wallet := wallets.GetWallet(from)
 
-	tx := NewUTXOTransaction(&wallet, from, to, amount, &UTXOSet)
+	tx := NewUTXOTransaction(wallet, from, to, amount, &UTXOSet)
 
 	cbTx := NewCoinBaseTX(from, "")
 	txs := []*Transaction{cbTx, tx}
